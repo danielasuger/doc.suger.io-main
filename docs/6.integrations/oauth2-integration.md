@@ -1,149 +1,106 @@
 ---
-title: OAuth2 Integration
-description: Design and implementation details for a generic OAuth 2.0 integration framework.
+title: OAuth 2.0  
+---
+
+
+This document guides clients and partners through configuring a **Generic OAuth 2.0 Integration** to connect their external services (such as Salesforce, HubSpot, or any compliant provider) to our Marketplace Platform.
+
+The configuration process is performed through our platform's **Configuration Interface** and requires the client to provide API credentials from their Service Provider.
 
 ---
 
-# OAuth 2.0 Generic Integration Design Document
+## Summary
 
-## 1. Executive Summary
+The Generic OAuth 2.0 Integration feature allows you to connect the Marketplace to any external service that utilizes the **OAuth 2.0 security standard**.
 
-This document outlines the design and implementation of a generic OAuth 2.0 integration framework for the marketplace platform. The feature enables users to connect to any OAuth 2.0-compliant service provider (e.g., Salesforce, HubSpot, Oracle CPQ with Azure AD) by configuring standard parameters through the console UI.
+| Term | Meaning for the Client |
+| :--- | :--- |
+| **OAuth 2.0** | A security protocol that allows the Marketplace to access data in your service (Provider) without needing to store your user credentials. |
+| **Generic Integration** | The ability to connect the Marketplace to **any** compliant Service Provider, without the need for specific code development for each one. |
 
-The `marketplace-service` backend manages token acquisition, automatic refresh, and secure credential storage using AWS Secrets Manager.
+### Advantages for You
 
-### 1.1. Key Features
-
-- Support for multiple OAuth 2.0 grant types (Client Credentials, Authorization Code, Refresh Token)
-- Dynamic form-based configuration in the console frontend
-- Secure credential storage using AWS Secrets Manager
-- Automatic token acquisition, expiration checking, and refresh management
-- Extensible architecture for supporting various OAuth 2.0 providers
-
----
-
-## 2. System Architecture
-
-### 2.1. Component Overview
-
-- **Console Frontend**: Vue 3/Vuetify app for users to create and manage OAuth 2.0 integrations.
-- **Marketplace Service (Backend)**:
-    - `OAuth2Handler`: Core service for token management.
-    - Integration Package: Retrieves integration metadata and credentials.
-- **PostgreSQL Database**: Stores non-sensitive integration metadata.
-- **AWS Secrets Manager**: Securely stores sensitive credentials.
-
-### 2.2. Data Flow: Token Acquisition
-
-1. Service calls `GetAccessToken()`.
-2. Handler checks if the token in `OAuth2Integration.Credential` (from AWS Secrets Manager) is expired (5-min buffer).
-     - **If Not Expired**: Return cached access token.
-     - **If Expired**:
-         - If `refresh_token` exists, attempt refresh.
-         - If no `refresh_token` or refresh fails, acquire new token using grant type.
-3. Persist new token response to AWS Secrets Manager.
-4. Return new access token to client.
-
-```
-[Client Service] → [Marketplace Backend] → [AWS Secrets Manager]
-             ↑                   ↓
-     [PostgreSQL] ← [Integration Metadata]
-```
-
-### 2.3. Data Flow: Integration Creation
-
-1. User submits OAuth 2.0 config via Console.
-2. Backend validates request.
-3. Backend generates unique `secretKey`.
-4. Backend acquires initial token to validate credentials.
-5. Sensitive credentials stored in AWS Secrets Manager.
-6. Non-sensitive metadata stored in PostgreSQL (`identity_integration` table).
-7. Success response (sanitized) returned to Console.
+* **Security:** Your confidential passwords and API credentials are securely stored and encrypted by our system.
+* **Reliability:** The system automatically manages the validity and renewal of access tokens, ensuring the connection to your service never unexpectedly expires.
+* **Flexibility:** You can configure different types of integration (Grant Flows) depending on the security requirements of your Service Provider.
 
 ---
 
-## 3. Backend Design (marketplace-service)
+## Configuration Guide: Client Requirements
 
-### 3.1. Data Models
+To set up the integration, you will need to access the **Marketplace Configuration Interface** and obtain the API information from your Service Provider (such as Salesforce, HubSpot, etc.).
 
-**identity_integration table**  
-- `info` JSONB column stores configuration.
+### 1. Accessing the Configuration Interface (Console)
 
-```go
-// OAuth2Integration is the main configuration struct for OAuth2.
-type OAuth2Integration struct {
-        GrantType         OAuth2GrantType `json:"grantType,omitempty"`
-        TokenURL          string          `json:"tokenUrl,omitempty"`
-        ClientID          string          `json:"clientId,omitempty"`
-        ClientSecret      string          `json:"clientSecret,omitempty"` // (Only for initial creation)
-        Scope             string          `json:"scope,omitempty"`
-        TenantID          string          `json:"tenantId,omitempty"`
-        AuthorizationURL  string          `json:"authorizationUrl,omitempty"`
-        RedirectURI       string          `json:"redirectUri,omitempty"`
-        APIBaseURL        string          `json:"apiBaseUrl,omitempty"`
-        SecretKey         string          `json:"secretKey,omitempty"`  // (AWS Secrets Manager key)
-        Credential        *OAuth2Credential `json:"credential,omitempty"` // (Runtime only)
-}
+1. Access the Marketplace Admin Console.
+2. Navigate to the section **Settings > Integrations**.
+3. Select the option **"New Generic OAuth 2.0 Integration"**.
 
-// OAuth2Credential is the runtime credential object stored in AWS Secrets Manager.
-type OAuth2Credential struct {
-        AccessToken  string     `json:"access_token"`
-        TokenType    string     `json:"token_type"`
-        ExpiresIn    int64      `json:"expires_in"`
-        RefreshToken string     `json:"refresh_token,omitempty"`
-        ExpiresAt    *time.Time `json:"expires_at,omitempty"`
-        ClientID     string     `json:"client_id,omitempty"`
-        TenantID     string     `json:"tenant_id,omitempty"`
-}
 
-// IsAccessTokenExpired checks if the token is expired (with a 5-minute buffer).
-func (c *OAuth2Credential) IsAccessTokenExpired() bool { ... }
-```
+> ![not available]( images/oauth2_connect_now.jpg)
 
-### 3.2. OAuth2 Handler
+### 2. Required Configuration Fields
 
-```go
-// pkg/handler/oauth2_handler.go
-type OAuth2Handler interface {
-        // GetAccessToken retrieves a valid access token, automatically refreshing if needed
-        GetAccessToken(ctx context.Context, orgID string, integration *structs.OAuth2Integration) (string, error)
-        // AcquireToken obtains a new access token using the configured grant type
-        AcquireToken(ctx context.Context, integration *structs.OAuth2Integration) (*structs.OAuth2Credential, error)
-        // RefreshToken refreshes an access token using a refresh token
-        RefreshToken(ctx context.Context, integration *structs.OAuth2Integration) (*structs.OAuth2Credential, error)
-}
-```
+The configuration interface adapts to the **Grant Type** you select. You must obtain these values from the developer panel or API documentation of your Service Provider.
 
-### 3.3. Database Schema (PostgreSQL)
+| Field | Description |
+| :--- | :--- |
+| **Label** | A friendly name to identify this integration in the Marketplace (Example: "Salesforce Production Integration"). |
+| **Grant Type** | The OAuth 2.0 flow you wish to use (Client Credentials, Authorization Code, Refresh Token). |
+| **Token URL** | The address (endpoint) of your Provider where the Marketplace will request tokens. |
+| **Client ID** | The public identifier provided by your Service Provider. |
+| **Client Secret** | The secret key provided by your Provider. **This is confidential and must be kept secret.** |
+| **Scope** | (Optional) Defines the specific permissions the Marketplace should have (Example: `read`, `write`, `api_access`). |
+| **API Base URL** | The main address for accessing the Provider's resources after obtaining the token. |
 
-- OAuth2 integrations are stored in the `identity_integration` table.
-- Sensitive data is referenced by `secretKey` only.
-
-```json
-{
-    "oauth2Integration": {
-        "secretKey": "org_Yv-FinWtT_integration_OAUTH2_DEFAULT_credential"
-    }
-}
-```
+> ![not available]( images/connect_to_oauth.jpg)
 
 ---
 
-## 4. Frontend Design (Console)
+## Supported Grant Types
 
-### 4.1. Component Structure
+The choice of grant type depends on the security model required by your Service Provider.
 
-- **Oauth2CreateForm.vue**: Dynamic form for configuring OAuth 2.0 parameters.
-    - Shows/hides fields based on selected grant type.
-    - Visibility toggle for `clientSecret`.
-    - Form validation with Vuetify rules.
+### 1. Client Credentials
 
-### 4.2. Form Fields
+* **Usage:** Ideal for server-to-server integrations where there is no direct interaction with the Provider's end-user.
+* **Additional Required Fields:** None besides the basic fields.
 
-| Grant Type         | Label              | Required Fields                                             | Optional Fields      |
-|--------------------|--------------------|-------------------------------------------------------------|----------------------|
-| client_credentials | Client Credentials | tokenUrl, clientId, clientSecret                            | scope, tenantId      |
-| authorization_code | Authorization Code | tokenUrl, clientId, clientSecret, authorizationUrl, redirectUri | scope, tenantId      |
-| refresh_token      | Refresh Token      | tokenUrl, clientId, refreshToken                            | clientSecret, scope, tenantId |
+### 2. Authorization Code
 
-- `clientId` is labeled as `partnerID` in the UI.
+* **Usage:** Necessary when the integration requires explicit authorization from an end-user to access data (Example: Sign in with Google/Azure AD).
+* **Additional Required Fields:**
+    * **Authorization URL:** The address where the user will be redirected to grant permission.
+    * **Redirect URI:** The Marketplace address where the Provider must send the code back after authorization.
+
+> **IMPORTANT:** The **Redirect URI** must be registered and allowed in your Service Provider's API configuration.
+
+### 3. Refresh Token
+
+* **Usage:** Allows the Marketplace to request a new Access Token using a long-lived Refresh Token, minimizing the need for re-authorization.
+* **Additional Required Fields:** **Refresh Token** (obtained from a previous authorization).
+
+---
+
+## Security and Maintenance Flow
+
+This section describes what happens "behind the scenes" to ensure your connection remains secure and functional.
+
+### 1. Initial Acquisition and Validation
+
+When saving the configuration in the Interface, the Marketplace performs three essential actions:
+
+1. **Validation:** It immediately attempts to obtain an Access Token from your Provider using the credentials you supplied.
+2. **Secure Storage:** If validation is successful, the **Client Secret** and the initial tokens (`access_token`, `refresh_token`) are stored in an **enterprise-level secure credential vault** (AWS Secrets Manager), not in the main database.
+3. **Registration:** The non-confidential configurations (Token URL, Client ID, and the pointer to the secure vault) are recorded in the database.
+
+### 2. Automatic Token Maintenance 
+
+After the integration is saved, the Marketplace takes responsibility for keeping the access active, following this flow for every request:
+
+1. **Expiration Check:** Before using the Access Token, the system checks if it is close to expiring (with a 5-minute safety buffer).
+2. **Renewal (Refresh):** If the token is expired and a **Refresh Token** is available, the system requests a new token pair from your Provider.
+3. **Secure Update:** The new access and refresh tokens are saved in the secure credential vault, replacing the old ones.
+4. **Usage:** The new and valid Access Token is provided to the service that needs to communicate with your Provider.
+
+This automation ensures you do not have to worry about expired tokens.
