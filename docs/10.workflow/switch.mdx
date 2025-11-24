@@ -1,0 +1,42 @@
+---
+title: Switch
+---
+
+Give the workflow multiple options to continue on.
+
+---
+<!-- import statements -->
+import ComparisonOperators from '../../components/comparison-operators.mdx'
+
+<img src="/img/workflow/switch/node.png" style={{maxWidth:"200px",width:"100%",display:"inline",margin:"0 auto",boxShadow:"5px 5px 5px #eee"}} />
+
+## Operations
+
+The Switch node offers two modes: **Rules** and **Expression**.
+
+### Rules
+
+Use comparison operators to define routing rules for each output. The following parameters are available:
+
+- **Data Type**: The type of input data. Supported types include **Boolean**, **Date & Time**, **Number**, and **String**.
+- **Value 1**: The input value to be compared. This can be a fixed value or an expression.
+  For example, to use the `id` field from the previous node’s JSON output, use the expression `{{ $json.id }}`.
+- **Fallback Output Name or ID**: The output index to route to if no conditions are met.
+- **Routing Rules**: Define as many rules as needed. Each rule compares **Value 1** against **Value 2** using a chosen operator. If the condition is met, the workflow is routed to the specified output index. If more than one rule condition is met, the workflow execute all of the matching nodes. Each rule includes:
+  - **Operation**: The comparison to perform (defaults to **Equal** if left blank).
+  - **Value 2**: The value to compare against **Value 1**.
+  - **Regex** (for **String** type only): A regular expression to match **Value 1**.
+  - **Output Key**: The index of the output to route to if the condition is true.
+
+The available operators vary depending on the data type:
+
+<ComparisonOperators inputValueName="Value 1" compareValueName="Value 2" />
+
+---
+
+### Expression
+
+In **Expression** mode, you define the output index using a custom expression. This mode has two parameters:
+
+- **Output**: A fixed number or an expression that evaluates to the desired output index. Using an expression is recommended.
+- **Outputs Amount**: The total number of output branches available in the node.

@@ -1,0 +1,114 @@
+/**
+ * Any CSS included here will be global. The classic template
+ * bundles Infima by default. Infima is a CSS framework designed to
+ * work well for content-centric websites.
+ */
+
+/* You can override the default Infima variables here. */
+:root {
+  --ifm-color-primary: #2e8555;
+  --ifm-color-primary-dark: #29784c;
+  --ifm-color-primary-darker: #277148;
+  --ifm-color-primary-darkest: #205d3b;
+  --ifm-color-primary-light: #33925d;
+  --ifm-color-primary-lighter: #359962;
+  --ifm-color-primary-lightest: #3cad6e;
+  --ifm-code-font-size: 95%;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
+}
+
+/* For readability concerns, you should choose a lighter palette in dark mode. */
+[data-theme='dark'] {
+  --ifm-color-primary: #25c2a0;
+  --ifm-color-primary-dark: #21af90;
+  --ifm-color-primary-darker: #1fa588;
+  --ifm-color-primary-darkest: #1a8870;
+  --ifm-color-primary-light: #29d5b0;
+  --ifm-color-primary-lighter: #32d8b4;
+  --ifm-color-primary-lightest: #4fddbf;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+}
+
+.route > .menu__list-item-collapsible,
+.billing > .menu__list-item-collapsible,
+.aws > .menu__list-item-collapsible,
+.azure > .menu__list-item-collapsible,
+.gcp > .menu__list-item-collapsible,
+.snowflake > .menu__list-item-collapsible,
+.integrations > .menu__list-item-collapsible,
+.cosell > .menu__list-item-collapsible,
+.hubspotApp > .menu__list-item-collapsible,
+.salesforceApp > .menu__list-item-collapsible,
+.analytics > .menu__list-item-collapsible,
+.workflow > .menu__list-item-collapsible{
+  align-items: center;
+}
+
+.route > .menu__list-item-collapsible::before,
+.billing > .menu__list-item-collapsible::before,
+.aws > .menu__list-item-collapsible::before,
+.azure > .menu__list-item-collapsible::before,
+.gcp > .menu__list-item-collapsible::before,
+.snowflake > .menu__list-item-collapsible::before,
+.integrations > .menu__list-item-collapsible::before,
+.cosell > .menu__list-item-collapsible::before,
+.hubspotApp > .menu__list-item-collapsible::before,
+.salesforceApp > .menu__list-item-collapsible::before,
+.analytics > .menu__list-item-collapsible::before,
+.workflow > .menu__list-item-collapsible::before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  position: relative;
+  left: 5px;
+  background-repeat: no-repeat;
+  background-position: 50% 50%;
+  background-size: contain;
+}
+
+.route > .menu__list-item-collapsible::before {
+  background-image: url(/img/route.svg);
+}
+.billing > .menu__list-item-collapsible::before {
+  background-image: url(/img/billing.svg);
+}
+.aws > .menu__list-item-collapsible::before {
+  background-image: url(/img/aws.svg);
+}
+.azure > .menu__list-item-collapsible::before {
+  background-image: url(/img/azure.svg);
+}
+.gcp > .menu__list-item-collapsible::before {
+  background-image: url(/img/gcp.svg);
+}
+.snowflake > .menu__list-item-collapsible::before {
+  background-image: url(/img/snowflake.svg);
+}
+.integrations > .menu__list-item-collapsible::before {
+  background-image: url(/img/integrations.svg);
+}
+.cosell > .menu__list-item-collapsible::before {
+  background-image: url(/img/cosell.svg);
+}
+.hubspotApp > .menu__list-item-collapsible::before {
+  background-image: url(/img/hubspot.svg);
+}
+.salesforceApp > .menu__list-item-collapsible::before {
+  background-image: url(/img/salesforce.svg);
+}
+.workflow > .menu__list-item-collapsible::before {
+  background-image: url(/img/workflow.svg);
+}
+
+.analytics > .menu__list-item-collapsible::before {
+  background-image: url(/img/analytics.png);
+}
+
+
+.navbar__item svg {
+  display: none;
+}
+
+.hidden {
+  display: none !important;
+}
